@@ -52,6 +52,27 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             | tee archive.log
+            
+      - name: Diagnose app dependencies
+        run: |
+          APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
+
+          echo "===== APP CONTENTS ====="
+          find "$APP" -maxdepth 3 -print
+
+          echo "===== DYNAMIC LIBRARIES ====="
+          otool -L "$APP/vibeXPLR"
+
+          echo "===== AMSMB2 REFERENCES ====="
+          otool -L "$APP/vibeXPLR" | grep -i AMSMB2 || true
+
+          echo "===== FRAMEWORKS ====="
+          find "$APP/Frameworks" -maxdepth 3 -print || true
+
+          echo "===== PACKAGE PRODUCTS ====="
+          find build/DerivedData \
+            -iname '*AMSMB2*' -print | head -100
+      
       - name: Inspect AMSMB2 linkage
         run: |
           APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
@@ -144,3 +165,12 @@ jobs:
 
           echo "AMSMB2 references:"
           otool -L "$APP/vibeXPLR" | grep -i AMSMB2 || true
+
+      - name: Upload archived app diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibeXPLR-diagnostics
+          path: |
+            archive.log
+            build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app
