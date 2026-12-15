@@ -25,39 +25,76 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .spm
-          key: spm-${{ hashFiles('project.yml') }}
+          key: spm-${{ hashFiles('project.yml', 'Package.resolved') }}
+          restore-keys: |
+            spm-${{ hashFiles('project.yml') }}-
 
       - name: Resolve packages
         run: |
           xcodebuild -resolvePackageDependencies \
-            -project vibeXPLR.xcodeproj -scheme vibeXPLR \
+            -project vibeXPLR.xcodeproj \
+            -scheme vibeXPLR \
             -clonedSourcePackagesDirPath .spm
 
-      - name: Build (unsigned, for device)
+      - name: Archive iOS app (unsigned)
         run: |
           set -o pipefail
-          xcodebuild build \
-            -project vibeXPLR.xcodeproj -scheme vibeXPLR \
+
+          xcodebuild archive \
+            -project vibeXPLR.xcodeproj \
+            -scheme vibeXPLR \
             -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/vibeXPLR.xcarchive \
             -clonedSourcePackagesDirPath .spm \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            | tee build.log
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee archive.log
+
+      - name: Inspect archived frameworks
+        run: |
+          APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
+
+          echo "Checking archived app..."
+          ls -la "$APP"
+
+          echo "Embedded frameworks:"
+          find "$APP/Frameworks" -maxdepth 2 -name "*.framework" -print || true
+
+          if [ ! -d "$APP/Frameworks/AMSMB2.framework" ]; then
+            echo "::error::AMSMB2.framework is missing from the archived app."
+            echo "Check XcodeGen package linking and framework embedding."
+            exit 1
+          fi
+
+          echo "AMSMB2.framework successfully embedded."
 
       - name: Package unsigned IPA
         run: |
+          set -e
+
+          APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
+
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/vibeXPLR.app Payload/
+          cp -R "$APP" Payload/
+
           zip -qry vibeXPLR-unsigned.ipa Payload
 
-      - name: Summarize compiler errors
+          echo "IPA created:"
+          ls -lh vibeXPLR-unsigned.ipa
+
+          echo "Checking IPA contents:"
+          unzip -l vibeXPLR-unsigned.ipa | grep AMSMB2
+
+      - name: Summarize errors
         if: failure()
         run: |
           {
             echo '### Build errors'
             echo '```'
-            grep -E "error:" build.log | sort -u | head -60 || true
+            grep -E "error:|warning:" archive.log | sort -u | head -60 || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -66,10 +103,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            archive.log
           if-no-files-found: ignore
 
       - name: Upload unsigned IPA
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: vibeXPLR-unsigned-ipa
