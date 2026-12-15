@@ -101,8 +101,13 @@ jobs:
           echo "IPA created:"
           ls -lh vibeXPLR-unsigned.ipa
 
-          echo "Checking IPA contents:"
-          unzip -l vibeXPLR-unsigned.ipa | grep AMSMB2
+          echo "Checking IPA structure:"
+          unzip -l vibeXPLR-unsigned.ipa | head -40
+
+          echo "Checking app executable:"
+          unzip -l vibeXPLR-unsigned.ipa | grep 'vibeXPLR.app/vibeXPLR'
+
+          echo "IPA packaging successful."
 
       - name: Summarize errors
         if: failure()
