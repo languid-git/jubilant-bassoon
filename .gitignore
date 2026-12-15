@@ -1,0 +1,9 @@
+vibeXPLR.xcodeproj/
+Support/Info.plist
+.spm/
+build/
+build.log
+Payload/
+*.ipa
+.DS_Store
+xcuserdata/
