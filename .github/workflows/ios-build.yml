@@ -134,3 +134,13 @@ jobs:
         with:
           name: vibeXPLR-unsigned-ipa
           path: vibeXPLR-unsigned.ipa
+          
+      - name: Inspect dynamic dependencies
+        run: |
+          APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
+
+          echo "Dynamic dependencies:"
+          otool -L "$APP/vibeXPLR"
+
+          echo "AMSMB2 references:"
+          otool -L "$APP/vibeXPLR" | grep -i AMSMB2 || true
