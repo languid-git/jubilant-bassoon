@@ -37,11 +37,20 @@ final class SMBBackend: FileBackend, @unchecked Sendable {
     }
 
     /// Runs a completion-handler call that reports only an optional error.
-    private func op(_ body: (@escaping (Error?) -> Void) -> Void) async throws {
+    private func op(
+        _ body: (@escaping @Sendable (Error?) -> Void) -> Void
+    ) async throws {
         try await connect()
-        try await withCheckedThrowingContinuation { (k: CheckedContinuation<Void, Error>) in
+
+        try await withCheckedThrowingContinuation {
+            (k: CheckedContinuation<Void, Error>) in
+
             body { error in
-                if let error { k.resume(throwing: error) } else { k.resume() }
+                if let error {
+                    k.resume(throwing: error)
+                } else {
+                    k.resume()
+                }
             }
         }
     }
