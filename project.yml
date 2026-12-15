@@ -33,6 +33,7 @@ targets:
     sources: [vibeXPLR]
     dependencies:
       - package: AMSMB2
+        embed: true
       - package: FileProvider
         product: FilesProvider
       - package: ZIPFoundation
