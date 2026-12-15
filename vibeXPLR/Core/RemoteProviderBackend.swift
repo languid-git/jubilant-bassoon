@@ -84,7 +84,7 @@ final class RemoteProviderBackend: FileBackend, @unchecked Sendable {
                   progress: @escaping @Sendable (Double) -> Void) async throws {
         try? FileManager.default.removeItem(at: localURL)
         try await run(progress: progress) { done in
-            provider.copyItem(path: item.path, toLocalURI: localURL, completionHandler: done)
+            provider.copyItem(path: item.path, toLocalURL: localURL, completionHandler: done)
         }
     }
 
