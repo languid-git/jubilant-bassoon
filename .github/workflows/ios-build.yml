@@ -52,7 +52,22 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             | tee archive.log
+      - name: Inspect AMSMB2 linkage
+        run: |
+          APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
 
+          echo "=== App executable ==="
+          otool -L "$APP/vibeXPLR"
+
+          echo "=== AMSMB2 references ==="
+          otool -L "$APP/vibeXPLR" | grep -i AMSMB2 || true
+
+          echo "=== Framework directory ==="
+          ls -la "$APP/Frameworks" || true
+
+          echo "=== Archive contents ==="
+          find build/vibeXPLR.xcarchive \
+            -iname '*AMSMB2*' -print
       - name: Inspect archived frameworks
         run: |
           APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
