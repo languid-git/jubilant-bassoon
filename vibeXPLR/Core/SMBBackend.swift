@@ -48,8 +48,11 @@ final class SMBBackend: FileBackend, @unchecked Sendable {
 
     func list(_ path: String) async throws -> [FileItem] {
         try await connect()
-        let entries: [[URLResourceKey: Any]] = try await withCheckedThrowingContinuation { k in
-            client.contentsOfDirectory(atPath: path) { k.resume(with: $0) }
+        let entries: [[URLResourceKey: any Sendable]] =
+            try await withCheckedThrowingContinuation { k in
+                client.contentsOfDirectory(atPath: path) {
+                    k.resume(with: $0)
+                }
         }
         return entries.compactMap { e in
             guard let name = e[.nameKey] as? String, name != ".", name != ".." else { return nil }
