@@ -18,6 +18,9 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Check XcodeGen version
+        run: xcodegen version
+
       - name: Generate Xcode project
         run: xcodegen generate
 
@@ -52,6 +55,24 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             | tee archive.log
+
+      - name: Verify AMSMB2 embedding
+        run: |
+          APP="build/vibeXPLR.xcarchive/Products/Applications/vibeXPLR.app"
+
+          echo "Checking AMSMB2 framework..."
+
+          find "$APP/Frameworks" -maxdepth 3 -print
+
+          if [ ! -f "$APP/Frameworks/AMSMB2.framework/AMSMB2" ]; then
+            echo "::error::AMSMB2 framework was not embedded."
+            exit 1
+          fi
+
+          echo "AMSMB2 successfully embedded!"
+
+          echo "Checking runtime dependency:"
+          otool -L "$APP/vibeXPLR" | grep AMSMB2
             
       - name: Diagnose app dependencies
         run: |
